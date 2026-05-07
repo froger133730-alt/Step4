@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>???</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Unbounded:wght@200;300;400&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap');
+
+:root {
+  --red: #b52a1a;
+  --red2: #e03020;
+  --red-glow: rgba(181,42,26,0.5);
+  --bg: #020202;
+  --text: #c8bfaf;
+  --white: #eee8de;
+  --dim: #3a342e;
+  --dim2: #5c5248;
+  --mono: 'Share Tech Mono', monospace;
+  --display: 'Unbounded', sans-serif;
+  --serif: 'Cormorant Garamond', serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html { height:100%; }
+
+body {
+  min-height:100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── Global noise ── */
+#noise {
+  position: fixed; inset: 0; z-index: 9997; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.055; mix-blend-mode: overlay;
+}
+
+/* ── Scanlines ── */
+#scan {
+  position: fixed; inset: 0; z-index: 9996; pointer-events: none;
+  background: repeating-linear-gradient(180deg, transparent 0px, transparent 3px, rgba(0,0,0,0.18) 3px, rgba(0,0,0,0.18) 4px);
+}
+
+/* ── CRT vignette ── */
+#vignette {
+  position: fixed; inset: 0; z-index: 9995; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.82) 100%);
+}
+
+/* ── Global header bar ── */
+#topbar {
+  position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0;
+  z-index: 900;
+  padding: 10px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid rgba(181,42,26,0.15);
+  background: rgba(2,2,2,0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.topbar-left { font-size: 9px; letter-spacing: 0.25em; color: var(--red2); text-transform: uppercase; }
+.topbar-right { font-size: 9px; letter-spacing: 0.15em; color: var(--dim2); }
+#clock { display: inline; }
+
+/* ── Page system ── */
+.page {
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 70px) 24px calc(env(safe-area-inset-bottom,0px) + 40px);
+  position: relative; overflow: hidden;
+}
+.page.active { display: flex; }
+
+/* ── Animated bg grid ── */
+.grid-bg {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(181,42,26,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(181,42,26,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: grid-drift 30s linear infinite;
+}
+@keyframes grid-drift {
+  from { background-position: 0 0; }
+  to   { background-position: 40px 40px; }
+}
+
+/* ── Radial bleeds ── */
+.bleed {
+  position: absolute; pointer-events: none; border-radius: 50%;
+  filter: blur(100px);
+}
+.bleed-a { width:400px; height:400px; background:radial-gradient(circle, #7a0a00 0%, transparent 70%); top:-120px; left:-140px; opacity:0.22; animation: breathe 14s ease-in-out infinite alternate; }
+.bleed-b { width:300px; height:300px; background:radial-gradient(circle, #3d0000 0%, transparent 70%); bottom:-80px; right:-100px; opacity:0.18; animation: breathe 18s ease-in-out infinite alternate-reverse; }
+.bleed-c { width:200px; height:200px; background:radial-gradient(circle, #b52a1a 0%, transparent 70%); top:40%; left:50%; transform:translate(-50%,-50%); opacity:0.07; animation: breathe 9s ease-in-out infinite alternate; }
+
+@keyframes breathe {
+  from { transform: scale(0.9); opacity: 0.12; }
+  to   { transform: scale(1.15); opacity: 0.26; }
+}
+
+/* ── Corner decorations ── */
+.corners { position: absolute; inset: 12px; pointer-events: none; }
+.c { position:absolute; width:22px; height:22px; }
+.c-tl { top:0;left:0;    border-top:1px solid rgba(181,42,26,0.6);border-left:1px solid rgba(181,42,26,0.6); }
+.c-tr { top:0;right:0;   border-top:1px solid rgba(181,42,26,0.6);border-right:1px solid rgba(181,42,26,0.6); }
+.c-bl { bottom:0;left:0; border-bottom:1px solid rgba(181,42,26,0.6);border-left:1px solid rgba(181,42,26,0.6); }
+.c-br { bottom:0;right:0;border-bottom:1px solid rgba(181,42,26,0.6);border-right:1px solid rgba(181,42,26,0.6); }
+/* corner dots */
+.c-tl::after, .c-tr::after, .c-bl::after, .c-br::after {
+  content:''; position:absolute; width:3px; height:3px;
+  background: var(--red2); border-radius:50%;
+  box-shadow: 0 0 6px var(--red2);
+}
+.c-tl::after { bottom:-1px; right:-1px; }
+.c-tr::after { bottom:-1px; left:-1px; }
+.c-bl::after { top:-1px; right:-1px; }
+.c-br::after { top:-1px; left:-1px; }
+
+/* ── Content z-index ── */
+.inner { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; width:100%; max-width:480px; }
+
+/* ── SEQ badge ── */
+.seq-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:9px; letter-spacing:0.25em; color:var(--dim2);
+  text-transform:uppercase; margin-bottom:36px;
+}
+.seq-badge::before {
+  content:''; display:inline-block; width:18px; height:1px;
+  background: var(--red); box-shadow: 0 0 6px var(--red-glow);
+}
+.seq-badge::after {
+  content:''; display:inline-block; width:18px; height:1px;
+  background: var(--red); box-shadow: 0 0 6px var(--red-glow);
+}
+
+/* ═══════════ PAGE 1 ═══════════ */
+
+/* Glitching symbol */
+.sigil {
+  width: 72px; height: 72px; margin-bottom: 28px; position:relative;
+}
+.sigil svg { width:100%; height:100%; }
+.sigil-ring {
+  position:absolute; inset:-6px;
+  border:1px solid rgba(181,42,26,0.4);
+  border-radius:50%;
+  animation: spin-ring 20s linear infinite;
+}
+.sigil-ring-2 {
+  inset:-14px; border-color:rgba(181,42,26,0.2);
+  animation: spin-ring 34s linear infinite reverse;
+}
+@keyframes spin-ring { to { transform:rotate(360deg); } }
+
+/* Headline */
+.h1-top {
+  font-family: var(--display);
+  font-weight: 200;
+  font-size: clamp(9px,2.5vw,11px);
+  letter-spacing: 0.5em;
+  color: var(--red2);
+  text-transform: uppercase;
+  margin-bottom: 18px;
+  text-align:center;
+}
+.h1-main {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-style: italic;
+  font-size: clamp(28px, 9vw, 48px);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--white);
+  letter-spacing: 0.01em;
+  margin-bottom: 8px;
+}
+.h1-accent {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(38px,12vw,64px);
+  letter-spacing: -0.02em;
+  color: var(--red2);
+  text-align: center;
+  display: block;
+  text-shadow: 0 0 60px rgba(224,48,32,0.4);
+  line-height: 1;
+  margin-bottom: 16px;
+}
+.h1-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(15px,4.5vw,20px);
+  color: var(--text);
+  text-align: center;
+  opacity: 0.7;
+}
+
+.h-divider {
+  width:100%; max-width:340px; margin: 28px auto;
+  display:flex; align-items:center; gap:12px;
+}
+.h-divider-line { flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--red), transparent); }
+.h-divider-dot  { width:4px; height:4px; border-radius:50%; background:var(--red2); box-shadow:0 0 8px var(--red-glow); flex-shrink:0; }
+
+/* ── Tagline strip ── */
+.tagline {
+  font-size: 10px; letter-spacing: 0.18em;
+  color: var(--dim2); margin-bottom: 36px; text-align:center;
+  text-transform:uppercase;
+}
+
+/* ── Button v2 ── */
+.btn-v2 {
+  position: relative;
+  display: inline-flex; align-items:center; gap:14px;
+  padding: 16px 40px;
+  background: transparent;
+  border: none; outline: none; cursor: crosshair;
+  font-family: var(--display); font-weight:300;
+  font-size: 10px; letter-spacing:0.35em; text-transform:uppercase;
+  color: var(--white);
+  -webkit-appearance:none;
+  overflow:hidden;
+}
+.btn-v2::before {
+  content:'';
+  position:absolute; inset:0;
+  border:1px solid var(--red);
+  box-shadow: inset 0 0 0 0px var(--red-glow), 0 0 0 0px var(--red-glow);
+  transition: box-shadow 0.4s;
+}
+.btn-v2::after {
+  content:'';
+  position:absolute; inset:0;
+  background: var(--red);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.77,0,0.18,1);
+}
+.btn-v2:hover::before, .btn-v2:active::before {
+  box-shadow: inset 0 0 16px var(--red-glow), 0 0 20px var(--red-glow);
+}
+.btn-v2:hover::after, .btn-v2:active::after { transform: scaleX(1); }
+.btn-v2 .b-label { position:relative; z-index:1; }
+.btn-v2 .b-arrow { position:relative; z-index:1; font-size:16px; transition:transform 0.3s; }
+.btn-v2:hover .b-arrow, .btn-v2:active .b-arrow { transform:translateX(5px); }
+
+/* scan-line hover effect on btn */
+.btn-v2 .b-scan {
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:repeating-linear-gradient(180deg,transparent 0,transparent 3px,rgba(0,0,0,0.08) 3px,rgba(0,0,0,0.08) 4px);
+}
+
+/* ── Ticker ── */
+.ticker-wrap {
+  margin-top:44px; overflow:hidden; width:100%; max-width:340px;
+  border-top:1px solid var(--dim); border-bottom:1px solid var(--dim);
+  padding:6px 0;
+}
+.ticker {
+  display:flex; gap:0;
+  animation: ticker 18s linear infinite;
+  white-space:nowrap;
+}
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.ticker-item {
+  font-size:9px; letter-spacing:0.18em; color:var(--dim2);
+  padding:0 24px; flex-shrink:0;
+  text-transform:uppercase;
+}
+.ticker-sep { color:var(--red); padding:0 4px; flex-shrink:0; }
+
+/* ═══════════ PAGE 2 ═══════════ */
+
+.p2-header { margin-bottom:32px; text-align:center; }
+.p2-title {
+  font-family: var(--display); font-weight:200;
+  font-size:clamp(9px,2.5vw,11px);
+  letter-spacing:0.4em; color:var(--red2); text-transform:uppercase;
+  margin-bottom:10px;
+}
+.p2-sub {
+  font-family: var(--serif); font-style:italic;
+  font-size:clamp(18px,5.5vw,24px);
+  color:var(--white); opacity:0.6; letter-spacing:0.04em;
+}
+
+/* Cipher card */
+.cipher-card {
+  width:100%; max-width:440px; margin-bottom:28px;
+  background: linear-gradient(135deg, rgba(181,42,26,0.06) 0%, rgba(0,0,0,0) 60%);
+  border:1px solid rgba(181,42,26,0.25);
+  position:relative; padding:28px 24px 22px;
+}
+.cipher-card::before {
+  content:'[ ПЕРЕХВАЧЕННЫЙ ФРАГМЕНТ ]';
+  position:absolute; top:-9px; left:16px;
+  font-size:8px; letter-spacing:0.2em; color:var(--red);
+  background:var(--bg); padding:0 8px; text-transform:uppercase;
+}
+.cipher-card::after {
+  content:'';
+  position:absolute; bottom:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, var(--red), transparent);
+  opacity:0.5;
+}
+
+/* Animated cipher chars */
+.cipher-chars {
+  font-family: var(--mono);
+  font-size:clamp(14px,4vw,18px);
+  color:var(--white);
+  letter-spacing:0.14em;
+  word-break:break-all;
+  line-height:1.8;
+  position:relative;
+}
+.cipher-chars span {
+  display:inline-block;
+  animation: char-flicker 6s infinite;
+  animation-delay: calc(var(--i) * 0.08s);
+}
+@keyframes char-flicker {
+  0%,90%,100% { opacity:1; color:var(--white); }
+  91%          { opacity:0.2; color:var(--red2); }
+  93%          { opacity:1; }
+  95%          { opacity:0.5; }
+  97%          { opacity:1; }
+}
+
+.cipher-meta {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:16px; padding-top:12px;
+  border-top:1px solid var(--dim);
+}
+.cipher-meta span { font-size:9px; letter-spacing:0.15em; color:var(--dim2); }
+.cipher-dot { width:6px; height:6px; border-radius:50%; background:var(--red2); box-shadow:0 0 8px var(--red-glow); animation:pulse-dot 2s ease infinite; }
+@keyframes pulse-dot { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:0.4} }
+
+/* Input area */
+.input-label {
+  font-size:9px; letter-spacing:0.22em; color:var(--dim2); text-transform:uppercase;
+  width:100%; max-width:440px; margin-bottom:8px;
+}
+.input-outer {
+  width:100%; max-width:440px; position:relative; margin-bottom:8px;
+}
+.input-line {
+  position:absolute; left:0; bottom:0; right:0; height:1px;
+  background: var(--dim);
+  transition: background 0.3s;
+}
+.input-outer:focus-within .input-line {
+  background: var(--red2);
+  box-shadow: 0 0 10px var(--red-glow);
+}
+.input-cursor {
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  font-size:16px; color:var(--red2); pointer-events:none;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.code-input {
+  width:100%; padding:14px 12px 14px 22px;
+  background:rgba(255,255,255,0.02);
+  border:1px solid var(--dim); border-bottom:none;
+  color:var(--white); font-family:var(--mono); font-size:14px;
+  letter-spacing:0.1em; outline:none;
+  transition: border-color 0.3s, background 0.3s;
+  -webkit-appearance:none; border-radius:0;
+}
+.code-input:focus { background:rgba(181,42,26,0.04); border-color:rgba(181,42,26,0.4); }
+.code-input.error { border-color:#c0392b; animation: shake 0.4s ease; }
+.code-input.error + .input-line { background:#c0392b; }
+
+@keyframes shake {
+  0%,100% { transform:translateX(0); }
+  20%      { transform:translateX(-8px); }
+  40%      { transform:translateX(8px); }
+  60%      { transform:translateX(-5px); }
+  80%      { transform:translateX(5px); }
+}
+
+.err-row { width:100%; max-width:440px; height:20px; display:flex; align-items:center; gap:8px; margin-bottom:20px; }
+.err-icon { width:8px; height:8px; border-radius:50%; background:var(--red2); opacity:0; transition:opacity 0.2s; flex-shrink:0; }
+.err-row.show .err-icon { opacity:1; box-shadow:0 0 8px var(--red-glow); }
+.err-text { font-size:9px; letter-spacing:0.18em; color:var(--red2); text-transform:uppercase; opacity:0; transition:opacity 0.2s; }
+.err-row.show .err-text { opacity:1; }
+
+/* attempt counter */
+.attempt-bar {
+  width:100%; max-width:440px;
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:28px;
+}
+.attempt-pip {
+  width:20px; height:3px; background:var(--dim);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.attempt-pip.used { background:var(--red); box-shadow:0 0 6px var(--red-glow); }
+.attempt-label { font-size:9px; letter-spacing:0.15em; color:var(--dim2); margin-left:4px; }
+
+/* ═══════════ PAGE 3 ═══════════ */
+
+/* Glitch headline */
+.watch-wrap { position:relative; text-align:center; margin-bottom:16px; }
+.watch-main {
+  font-family: var(--display); font-weight:200;
+  font-size:clamp(20px,7vw,38px);
+  letter-spacing:0.08em;
+  color:var(--white);
+  text-transform:uppercase;
+  line-height:1.3;
+}
+.watch-main::before, .watch-main::after {
+  content:attr(data-text);
+  position:absolute; left:0; right:0; pointer-events:none;
+  font-family:var(--display); font-weight:200;
+  font-size:inherit; letter-spacing:inherit;
+  line-height:inherit; text-transform:inherit;
+}
+.watch-main::before {
+  color: #ff1a0e; mix-blend-mode:screen;
+  animation: g1 5s infinite;
+  clip-path: inset(0 0 100% 0);
+}
+.watch-main::after {
+  color: #00cfff; mix-blend-mode:screen;
+  animation: g1 5s infinite 0.1s;
+  clip-path: inset(0 0 100% 0);
+}
+@keyframes g1 {
+  0%,88%,100% { clip-path:inset(100% 0 0 0); transform:translate(0); }
+  89% { clip-path:inset(10% 0 70% 0); transform:translate(-4px,1px); color:#ff1a0e; }
+  90% { clip-path:inset(55% 0 30% 0); transform:translate(4px,-2px); }
+  91% { clip-path:inset(30% 0 55% 0); transform:translate(-2px,3px); }
+  92% { clip-path:inset(70% 0 10% 0); transform:translate(3px,-1px); }
+  93% { clip-path:inset(0 0 100% 0); transform:translate(0); }
+}
+
+/* Eye of the observer */
+.observer {
+  position:relative; margin:0 auto 40px; width:110px; height:110px;
+}
+.obs-ring {
+  position:absolute; inset:0; border-radius:50%;
+  border:1px solid rgba(181,42,26,0.35);
+  animation: obs-spin 22s linear infinite;
+}
+.obs-ring-2 { inset:-10px; border-color:rgba(181,42,26,0.15); animation-duration:38s; animation-direction:reverse; }
+.obs-ring-3 { inset:-20px; border-color:rgba(181,42,26,0.08); animation-duration:50s; }
+@keyframes obs-spin { to{transform:rotate(360deg)} }
+
+/* tick marks on ring */
+.obs-ring::before, .obs-ring::after {
+  content:''; position:absolute; background:var(--red2);
+  top:50%; left:-3px; width:5px; height:1px;
+  box-shadow:0 0 6px var(--red-glow);
+}
+.obs-ring::after { left:auto; right:-3px; }
+
+.obs-svg { width:100%; height:100%; }
+
+.obs-pulse {
+  position:absolute; inset:-4px; border-radius:50%;
+  border:1px solid var(--red);
+  animation:obs-p 2.8s ease-out infinite;
+  opacity:0;
+}
+.obs-pulse:nth-child(2){animation-delay:0.9s;}
+.obs-pulse:nth-child(3){animation-delay:1.8s;}
+@keyframes obs-p { 0%{transform:scale(0.8);opacity:0.7} 100%{transform:scale(2.4);opacity:0} }
+
+/* Data lines */
+.data-stream {
+  width:100%; max-width:340px; margin:28px 0;
+  display:flex; flex-direction:column; gap:6px;
+}
+.ds-row {
+  display:flex; align-items:center; gap:10px;
+  opacity:0; animation:ds-in 0.6s ease forwards;
+}
+.ds-row:nth-child(1){animation-delay:0.3s;}
+.ds-row:nth-child(2){animation-delay:0.6s;}
+.ds-row:nth-child(3){animation-delay:0.9s;}
+.ds-row:nth-child(4){animation-delay:1.2s;}
+@keyframes ds-in {
+  from{opacity:0;transform:translateX(-12px)}
+  to{opacity:1;transform:translateX(0)}
+}
+.ds-bar {
+  flex:1; height:2px;
+  background: linear-gradient(90deg, var(--red), transparent);
+  position:relative; overflow:hidden;
+}
+.ds-bar::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%);
+  animation: scan-bar 3s ease infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes scan-bar { from{transform:translateX(-100%)} to{transform:translateX(200%)} }
+.ds-val { font-size:9px; letter-spacing:0.15em; color:var(--dim2); white-space:nowrap; }
+
+.watch-sub-text {
+  font-family:var(--serif); font-style:italic;
+  font-size:clamp(13px,4vw,17px);
+  color:var(--dim2); text-align:center; margin-top:8px;
+  letter-spacing:0.06em;
+}
+
+/* page3 flicker */
+@keyframes p3flicker {
+  0%,100%{opacity:1}
+  85%{opacity:1}
+  86%{opacity:0.5}
+  87%{opacity:1}
+  91%{opacity:0.7}
+  92%{opacity:1}
+}
+#page3 { animation: p3flicker 7s infinite; }
+
+/* ── Shared fade-in ── */
+.fi { opacity:0; animation:fi 0.8s ease forwards; }
+.fi-1{animation-delay:0.1s} .fi-2{animation-delay:0.3s} .fi-3{animation-delay:0.55s}
+.fi-4{animation-delay:0.8s} .fi-5{animation-delay:1.1s}
+@keyframes fi {
+  from{opacity:0;transform:translateY(16px)}
+  to  {opacity:1;transform:translateY(0)}
+}
+
+/* ── Coords hint (page2 decoration) ── */
+.coord-hint {
+  position:absolute; top:50%; right:20px; transform:translateY(-50%) rotate(90deg);
+  font-size:8px; letter-spacing:0.2em; color:rgba(181,42,26,0.25);
+  white-space:nowrap; z-index:1; user-select:none;
+}
+
+/* ── Bottom status bar ── */
+.statusbar {
+  position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  left:24px; right:24px;
+  display:flex; justify-content:space-between; align-items:center;
+  z-index:10;
+}
+.sb-item { font-size:8px; letter-spacing:0.15em; color:var(--dim); text-transform:uppercase; }
+.sb-dot { width:4px; height:4px; background:var(--red); border-radius:50%; box-shadow:0 0 6px var(--red-glow); animation:pulse-dot 2s infinite; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<div id="noise"></div>
+<div id="scan"></div>
+<div id="vignette"></div>
+
+<!-- Top bar -->
+<div id="topbar">
+  <span class="topbar-left">SYS_UPLINK // <span id="clock">--:--:--</span></span>
+  <span class="topbar-right" id="seq-indicator">SEQ-001</span>
+</div>
+
+<!-- ═══════════════════ PAGE 1 ═══════════════════ -->
+<section class="page active" id="page1">
+  <div class="grid-bg"></div>
+  <div class="bleed bleed-a"></div>
+  <div class="bleed bleed-b"></div>
+  <div class="bleed bleed-c"></div>
+  <div class="corners">
+    <div class="c c-tl"></div><div class="c c-tr"></div>
+    <div class="c c-bl"></div><div class="c c-br"></div>
+  </div>
+
+  <div class="inner">
+    <div class="seq-badge fi fi-1">ПРОТОКОЛ_07</div>
+
+    <!-- sigil -->
+    <div class="sigil fi fi-2">
+      <div class="sigil-ring"></div>
+      <div class="sigil-ring sigil-ring-2"></div>
+      <svg viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="36" cy="36" r="30" stroke="#b52a1a" stroke-width="0.8" stroke-dasharray="4 6"/>
+        <circle cx="36" cy="36" r="18" stroke="#b52a1a" stroke-width="0.6" opacity="0.5"/>
+        <circle cx="36" cy="36" r="6"  fill="#b52a1a" opacity="0.9"/>
+        <circle cx="36" cy="36" r="3"  fill="#020202"/>
+        <circle cx="38" cy="34" r="1.5" fill="rgba(255,255,255,0.4)"/>
+        <!-- cross hairs -->
+        <line x1="6" y1="36" x2="18" y2="36" stroke="#b52a1a" stroke-width="0.6" opacity="0.5"/>
+        <line x1="54" y1="36" x2="66" y2="36" stroke="#b52a1a" stroke-width="0.6" opacity="0.5"/>
+        <line x1="36" y1="6" x2="36" y2="18" stroke="#b52a1a" stroke-width="0.6" opacity="0.5"/>
+        <line x1="36" y1="54" x2="36" y2="66" stroke="#b52a1a" stroke-width="0.6" opacity="0.5"/>
+      </svg>
+    </div>
+
+    <p class="h1-top fi fi-2">ИНИЦИАЛИЗАЦИЯ // ВХОДЯЩЕЕ СООБЩЕНИЕ</p>
+    <h1>
+      <div class="h1-main fi fi-3">Твой последний вопрос —</div>
+      <span class="h1-accent fi fi-3">КТО?</span>
+      <div class="h1-sub fi fi-4">Ответ ждёт тебя здесь</div>
+    </h1>
+
+    <div class="h-divider fi fi-4">
+      <div class="h-divider-line"></div>
+      <div class="h-divider-dot"></div>
+      <div class="h-divider-line"></div>
+    </div>
+
+    <p class="tagline fi fi-4">Ты уверен, что хочешь знать?</p>
+
+    <button class="btn-v2 fi fi-5" onclick="goTo('page2','SEQ-002')">
+      <div class="b-scan"></div>
+      <span class="b-label">Продолжить</span>
+      <span class="b-arrow">→</span>
+    </button>
+
+    <!-- ticker -->
+    <div class="ticker-wrap fi fi-5">
+      <div class="ticker">
+        <span class="ticker-item">СИГНАЛ ОБНАРУЖЕН</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">КООРДИНАТЫ ЗАШИФРОВАНЫ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">ОНИ ЗНАЮТ О ТЕБЕ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">НЕ ДОВЕРЯЙ НИКОМУ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">ВРЕМЕНИ МАЛО</span><span class="ticker-sep">◆</span>
+        <!-- duplicate for seamless loop -->
+        <span class="ticker-item">СИГНАЛ ОБНАРУЖЕН</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">КООРДИНАТЫ ЗАШИФРОВАНЫ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">ОНИ ЗНАЮТ О ТЕБЕ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">НЕ ДОВЕРЯЙ НИКОМУ</span><span class="ticker-sep">◆</span>
+        <span class="ticker-item">ВРЕМЕНИ МАЛО</span><span class="ticker-sep">◆</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="sb-item">LAT 60.06° N</span>
+    <div class="sb-dot"></div>
+    <span class="sb-item">LON 29.99° E</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 2 ═══════════════════ -->
+<section class="page" id="page2">
+  <div class="grid-bg"></div>
+  <div class="bleed bleed-a"></div>
+  <div class="bleed bleed-b"></div>
+  <div class="corners">
+    <div class="c c-tl"></div><div class="c c-tr"></div>
+    <div class="c c-bl"></div><div class="c c-br"></div>
+  </div>
+  <div class="coord-hint">60.063084 // 29.995319</div>
+
+  <div class="inner">
+    <div class="seq-badge fi fi-1">ПЕРЕХВАТ_СИГНАЛА</div>
+
+    <div class="p2-header fi fi-2">
+      <p class="p2-title">Расшифруй координаты</p>
+      <p class="p2-sub">Что скрыто в шуме?</p>
+    </div>
+
+    <!-- Cipher card with animated chars -->
+    <div class="cipher-card fi fi-3" id="cipherCard">
+      <div class="cipher-chars" id="cipherChars"></div>
+      <div class="cipher-meta">
+        <span>ENC: BASE64</span>
+        <div class="cipher-dot"></div>
+        <span>ACTIVE</span>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <p class="input-label fi fi-3">// Ввод расшифрованного кода</p>
+    <div class="input-outer fi fi-4">
+      <span class="input-cursor">_</span>
+      <input
+        class="code-input"
+        id="codeInput"
+        type="text"
+        placeholder="введи координаты..."
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      />
+      <div class="input-line"></div>
+    </div>
+
+    <div class="err-row fi fi-4" id="errRow">
+      <div class="err-icon"></div>
+      <span class="err-text" id="errText"></span>
+    </div>
+
+    <!-- Attempt pips -->
+    <div class="attempt-bar fi fi-4">
+      <div class="attempt-pip" id="pip1"></div>
+      <div class="attempt-pip" id="pip2"></div>
+      <div class="attempt-pip" id="pip3"></div>
+      <div class="attempt-pip" id="pip4"></div>
+      <div class="attempt-pip" id="pip5"></div>
+      <span class="attempt-label">ПОПЫТОК</span>
+    </div>
+
+    <button class="btn-v2 fi fi-5" onclick="checkCode()">
+      <div class="b-scan"></div>
+      <span class="b-label">Подтвердить</span>
+      <span class="b-arrow">→</span>
+    </button>
+  </div>
+
+  <div class="statusbar">
+    <span class="sb-item">ОЖИДАНИЕ ВВОДА</span>
+    <div class="sb-dot"></div>
+    <span class="sb-item">ЗАШИФРОВАНО</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 3 ═══════════════════ -->
+<section class="page" id="page3">
+  <div class="grid-bg" style="opacity:0.4"></div>
+  <div class="bleed bleed-a" style="opacity:0.3;"></div>
+  <div class="bleed bleed-b" style="opacity:0.25;"></div>
+  <div class="corners">
+    <div class="c c-tl"></div><div class="c c-tr"></div>
+    <div class="c c-bl"></div><div class="c c-br"></div>
+  </div>
+
+  <div class="inner">
+    <div class="seq-badge fi fi-1">ДОСТУП_ПОЛУЧЕН</div>
+
+    <!-- Observer eye -->
+    <div class="observer fi fi-2">
+      <div class="obs-pulse"></div>
+      <div class="obs-pulse"></div>
+      <div class="obs-pulse"></div>
+      <div class="obs-ring"></div>
+      <div class="obs-ring obs-ring-2"></div>
+      <div class="obs-ring obs-ring-3"></div>
+      <svg class="obs-svg" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="55" cy="55" rx="50" ry="28" stroke="#b52a1a" stroke-width="1"/>
+        <ellipse cx="55" cy="55" rx="50" ry="28" stroke="#b52a1a" stroke-width="8" opacity="0.04"/>
+        <circle cx="55" cy="55" r="18" fill="#0d0000" stroke="#b52a1a" stroke-width="0.8"/>
+        <circle cx="55" cy="55" r="10" fill="#b52a1a" opacity="0.9"/>
+        <circle cx="55" cy="55" r="5"  fill="#020202"/>
+        <circle cx="58" cy="52" r="2.5" fill="rgba(255,255,255,0.35)"/>
+        <!-- Lash lines -->
+        <line x1="5"  y1="55" x2="22" y2="55" stroke="#b52a1a" stroke-width="0.7" opacity="0.4"/>
+        <line x1="88" y1="55" x2="105" y2="55" stroke="#b52a1a" stroke-width="0.7" opacity="0.4"/>
+      </svg>
+    </div>
+
+    <div class="watch-wrap fi fi-3">
+      <div class="watch-main" data-text="МЫ НАБЛЮДАЕМ">МЫ НАБЛЮДАЕМ</div>
+      <div class="watch-main" data-text="ЗА ТОБОЙ" style="margin-top:4px;">ЗА ТОБОЙ</div>
+    </div>
+
+    <div class="h-divider fi fi-3" style="margin:20px 0;">
+      <div class="h-divider-line"></div>
+      <div class="h-divider-dot"></div>
+      <div class="h-divider-line"></div>
+    </div>
+
+    <!-- Data streams -->
+    <div class="data-stream fi fi-4">
+      <div class="ds-row">
+        <span class="ds-val">ОБЪЕКТ ИДЕНТИФИЦИРОВАН</span>
+        <div class="ds-bar" style="--d:0s"></div>
+        <span class="ds-val">✓</span>
+      </div>
+      <div class="ds-row">
+        <span class="ds-val">МЕСТОПОЛОЖЕНИЕ</span>
+        <div class="ds-bar" style="--d:0.5s"></div>
+        <span class="ds-val">ИЗВЕСТНО</span>
+      </div>
+      <div class="ds-row">
+        <span class="ds-val">ДОСТУП К ФАЙЛУ</span>
+        <div class="ds-bar" style="--d:1s"></div>
+        <span class="ds-val">ОТКРЫТ</span>
+      </div>
+      <div class="ds-row">
+        <span class="ds-val">НАБЛЮДЕНИЕ</span>
+        <div class="ds-bar" style="--d:1.5s"></div>
+        <span class="ds-val">АКТИВНО</span>
+      </div>
+    </div>
+
+    <p class="watch-sub-text fi fi-5">всегда. везде. за каждым шагом.</p>
+  </div>
+
+  <div class="statusbar">
+    <span class="sb-item">60.063084, 29.995319</span>
+    <div class="sb-dot"></div>
+    <span class="sb-item">ОНЛАЙН</span>
+  </div>
+</section>
+
+<script>
+// ── Clock ──
+function updateClock(){
+  const n = new Date();
+  const p = v => String(v).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ── Cipher char animation build ──
+function buildCipherChars(){
+  const src = 'NjAuMDYzMDg0LCAyOS45OTUzMTk=';
+  const el = document.getElementById('cipherChars');
+  el.innerHTML = '';
+  src.split('').forEach((ch, i) => {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.setProperty('--i', i);
+    el.appendChild(s);
+  });
+}
+buildCipherChars();
+
+// ── Page navigation ──
+function goTo(id, seqLabel){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(id);
+  target.classList.add('active');
+  // restart animations
+  target.querySelectorAll('.fi').forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = '';
+  });
+  if(seqLabel) document.getElementById('seq-indicator').textContent = seqLabel;
+  window.scrollTo(0,0);
+}
+
+// ── Code check ──
+let attempts = 0;
+const MAX = 5;
+const CORRECT = '60.063084, 29.995319';
+
+function checkCode(){
+  const input = document.getElementById('codeInput');
+  const errRow = document.getElementById('errRow');
+  const errText = document.getElementById('errText');
+  const val = input.value.trim();
+
+  if(val === CORRECT){
+    errRow.classList.remove('show');
+    goTo('page3','SEQ-003');
+    return;
+  }
+
+  attempts = Math.min(attempts + 1, MAX);
+  for(let i=1;i<=MAX;i++){
+    const pip = document.getElementById('pip'+i);
+    if(pip) pip.classList.toggle('used', i <= attempts);
+  }
+
+  input.classList.remove('error');
+  void input.offsetWidth;
+  input.classList.add('error');
+
+  const msgs = [
+    'КОД НЕВЕРЕН',
+    'ПОПРОБУЙ ЕЩЁ РАЗ',
+    'ТЫ БЛИЗКО... ИЛИ НЕТ',
+    'ОНИ ВИДЯТ ТВОИ ОШИБКИ',
+    'ПОСЛЕДНЯЯ ПОПЫТКА'
+  ];
+  errText.textContent = '// ' + (msgs[attempts-1] || 'КОД НЕВЕРЕН');
+  errRow.classList.add('show');
+  setTimeout(()=>input.classList.remove('error'),450);
+}
+
+document.getElementById('codeInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter') checkCode();
+});
+
+// ── Random red flicker overlay on page3 ──
+setInterval(()=>{
+  const p3 = document.getElementById('page3');
+  if(!p3.classList.contains('active')) return;
+  if(Math.random() < 0.06){
+    p3.style.filter = 'hue-rotate('+(Math.random()*10-5)+'deg) brightness(1.06)';
+    setTimeout(()=>p3.style.filter='',80);
+  }
+},300);
+</script>
+</body>
+</html>
